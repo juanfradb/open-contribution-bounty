@@ -231,15 +231,20 @@ TreasuryAssetKind::Native      -> transfer from treasury account through Balance
 TreasuryAssetKind::Local(id)   -> transfer asset id through Assets
 ```
 
-Keep payment failure visible. If the treasury account lacks the requested asset,
-`payout` should fail and `check_status` should surface that state.
+Keep payment failure visible. With direct `PayFromAccount` or
+`PayAssetFromAccount` style payment, an underfunded treasury makes `payout`
+return an error before an attempted payment is stored. `check_status` applies
+after `payout` has returned a payment id and moved the spend into attempted
+state.
 
 Minimum tests:
 
 - native payout succeeds when the treasury account has native balance;
 - local asset payout succeeds when the treasury account owns that asset;
-- local asset payout fails when the treasury account has no balance;
-- failed payout can be checked before retrying.
+- direct local asset payout returns an error when the treasury account has no
+  balance;
+- asynchronous or externally checked payout can report failure through
+  `check_status` before retrying.
 
 ## Step 6: Add Multi-Asset Voting
 
@@ -357,8 +362,9 @@ Happy path:
 6. Confirm the voting pallet emitted an approved event.
 7. Confirm `pallet_treasury::spend` created a spend index.
 8. Call `payout(index)`.
-9. Confirm the beneficiary balance increased.
-10. Unlock Alice and Bob voting balances.
+9. Call `check_status(index)`.
+10. Confirm the beneficiary balance increased and the spend is processed.
+11. Unlock Alice and Bob voting balances.
 
 Repeat with `TreasuryAssetKind::Local(100)` and confirm the beneficiary receives
 asset `100`.
@@ -369,8 +375,10 @@ Negative path:
 - transfer held voting tokens and expect failure or reduced free balance;
 - open a spend above the origin limit and expect failure;
 - close a vote below support threshold and confirm no treasury spend is created;
-- try payout when the treasury account lacks the asset and confirm a failed
-  payment status.
+- try direct payout when the treasury account lacks the asset and expect a
+  `payout` error;
+- use `check_status` for failed payments only when the Paymaster records an
+  attempted payment id.
 
 ## Failure Modes
 
@@ -385,7 +393,11 @@ Negative path:
   Fix: add per-asset rate, max vote power, and governance review.
 - Spend passes but payout fails.
   Cause: treasury account lacks requested asset.
-  Fix: pre-fund treasury account or reject spend before dispatch.
+  Fix: pre-fund treasury account, reject spend before dispatch, or document the
+  direct `payout` error.
+- Spend remains stored after payout.
+  Cause: `check_status` was not called after `payout`.
+  Fix: call `check_status(index)` to process the recorded payment id.
 - `pallet_treasury::spend` rejects origin.
   Cause: voting pallet dispatches wrong origin or limit.
   Fix: configure `SpendOrigin` and use an approved runtime origin.

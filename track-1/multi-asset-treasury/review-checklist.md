@@ -17,7 +17,10 @@ Reviewers can use this checklist to evaluate submissions for issue #12.
 - [ ] Approved votes dispatch `pallet_treasury::spend` from a deliberately
   configured origin.
 - [ ] Native payout is verified.
+- [ ] Successful payout is followed by `check_status` for current treasury
+  spend processing.
 - [ ] Local asset payout is verified if claimed.
+- [ ] Underfunded payout expectations match the Paymaster implementation.
 - [ ] Deprecated treasury proposal/approval storage is not the main path.
 
 ## Economic Safety

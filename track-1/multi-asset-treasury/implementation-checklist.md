@@ -76,6 +76,7 @@ Use this checklist when turning the course into a working node.
 - [ ] Close the vote and confirm it passes.
 - [ ] Confirm a treasury spend index is created.
 - [ ] Call `payout(index)` and confirm beneficiary native balance increases.
+- [ ] Call `check_status(index)` and confirm the spend is processed or removed.
 - [ ] Unlock votes and confirm balances become transferable.
 - [ ] Repeat with local asset payout if supported.
 
@@ -86,7 +87,10 @@ Use this checklist when turning the course into a working node.
 - [ ] Transferring held voting balance fails or reduces only free balance.
 - [ ] Closing a vote below threshold does not create a treasury spend.
 - [ ] A spend above the origin limit is rejected.
-- [ ] Local asset payout fails when treasury account lacks that asset.
+- [ ] Direct local asset payout returns an error when treasury account lacks that
+  asset.
+- [ ] `check_status` is used for failed payouts only when the Paymaster records
+  an attempted payment id.
 - [ ] Rate updates do not affect already-open votes if snapshot semantics are
   claimed.
 
